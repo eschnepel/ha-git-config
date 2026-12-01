@@ -7,7 +7,14 @@ from pathlib import Path
 from custom_components.git_config.apply import build_plan
 from custom_components.git_config.git_ops import ChangedFile
 
-RELOADABLE = {"automation", "script", "scene", "template", "input_boolean", "homeassistant"}
+RELOADABLE = {
+    "automation",
+    "script",
+    "scene",
+    "template",
+    "input_boolean",
+    "homeassistant",
+}
 
 
 def has_reload(domain: str) -> bool:
@@ -40,14 +47,20 @@ def plan(config_dir: Path, *changes: ChangedFile):
 
 def test_included_file_maps_to_domain(tmp_path: Path) -> None:
     setup(tmp_path)
-    result = plan(tmp_path, ChangedFile("templates.yaml"), ChangedFile("automations.yaml"))
+    result = plan(
+        tmp_path, ChangedFile("templates.yaml"), ChangedFile("automations.yaml")
+    )
     assert result.reload_domains == {"template", "automation"}
     assert not result.needs_restart
 
 
 def test_included_directory_maps_to_domain(tmp_path: Path) -> None:
     setup(tmp_path)
-    result = plan(tmp_path, ChangedFile("automations/lights/evening.yaml"), ChangedFile("scripts/x.yaml"))
+    result = plan(
+        tmp_path,
+        ChangedFile("automations/lights/evening.yaml"),
+        ChangedFile("scripts/x.yaml"),
+    )
     assert result.reload_domains == {"automation", "script"}
 
 
@@ -95,7 +108,9 @@ def test_package_file_domains(tmp_path: Path) -> None:
     setup(tmp_path)
     result = plan(
         tmp_path,
-        ChangedFile("packages/lights.yaml", "scene: []\n", "scene: []\ninput_boolean: {}\n"),
+        ChangedFile(
+            "packages/lights.yaml", "scene: []\n", "scene: []\ninput_boolean: {}\n"
+        ),
     )
     assert result.reload_domains == {"scene", "input_boolean"}
 

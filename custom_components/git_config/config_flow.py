@@ -113,8 +113,12 @@ class GitConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_REMOTE_URL, default=defaults.get(CONF_REMOTE_URL, "")): str,
-                    vol.Required(CONF_BRANCH, default=defaults.get(CONF_BRANCH, DEFAULT_BRANCH)): str,
+                    vol.Required(
+                        CONF_REMOTE_URL, default=defaults.get(CONF_REMOTE_URL, "")
+                    ): str,
+                    vol.Required(
+                        CONF_BRANCH, default=defaults.get(CONF_BRANCH, DEFAULT_BRANCH)
+                    ): str,
                     **_author_schema(
                         defaults.get(CONF_AUTHOR_NAME, DEFAULT_AUTHOR_NAME),
                         defaults.get(CONF_AUTHOR_EMAIL, DEFAULT_AUTHOR_EMAIL),
@@ -142,7 +146,9 @@ class GitConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.hass.async_add_executor_job(repo.adopt)
             except GitConfigError as err:
                 _LOGGER.warning("Adopting the configuration directory failed: %s", err)
-                errors["base"] = err.code if err.code in _KNOWN_ERRORS else "operation_failed"
+                errors["base"] = (
+                    err.code if err.code in _KNOWN_ERRORS else "operation_failed"
+                )
             else:
                 return self.async_create_entry(
                     title=self._input[CONF_REMOTE_URL],
@@ -181,7 +187,9 @@ class GitConfigOptionsFlow(OptionsFlow):
         """Show the menu."""
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
-        return self.async_show_menu(step_id="init", menu_options=["ignore", "author", "key"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["ignore", "author", "key"]
+        )
 
     async def async_step_ignore(
         self, user_input: dict[str, Any] | None = None
@@ -212,7 +220,9 @@ class GitConfigOptionsFlow(OptionsFlow):
                     vol.Optional("remove"): SelectSelector(
                         SelectSelectorConfig(options=current, multiple=True)
                     ),
-                    vol.Optional("add"): TextSelector(TextSelectorConfig(multiline=True)),
+                    vol.Optional("add"): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    ),
                 }
             ),
             description_placeholders={"protected": ", ".join(PROTECTED_ENTRIES)},
@@ -247,7 +257,9 @@ class GitConfigOptionsFlow(OptionsFlow):
         if not self._private:
             self._private, self._public = await async_new_keypair(self.hass)
         if user_input is not None:
-            async_store_keypair(self.hass, self.config_entry, self._private, self._public)
+            async_store_keypair(
+                self.hass, self.config_entry, self._private, self._public
+            )
             return self.async_create_entry(data=dict(self.config_entry.options))
         return self.async_show_form(
             step_id="key",

@@ -99,7 +99,9 @@ class PinnedSSHVendor(SSHVendor):
         client = paramiko.SSHClient()
         host_keys = client.get_host_keys()
         for key_type, data in GITHUB_HOST_KEYS:
-            host_keys.add(host, key_type, _KEY_CLASSES[key_type](data=base64.b64decode(data)))
+            host_keys.add(
+                host, key_type, _KEY_CLASSES[key_type](data=base64.b64decode(data))
+            )
         client.set_missing_host_key_policy(_RejectUnknownHostKey())
 
         try:
@@ -124,7 +126,9 @@ class PinnedSSHVendor(SSHVendor):
             )
             if version > 0:
                 try:
-                    channel.set_environment_variable("GIT_PROTOCOL", f"version={version}")
+                    channel.set_environment_variable(
+                        "GIT_PROTOCOL", f"version={version}"
+                    )
                 except paramiko.SSHException:
                     pass
             channel.exec_command(command)

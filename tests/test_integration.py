@@ -61,7 +61,9 @@ async def setup_entry(
     return entry
 
 
-def entity_id(hass: HomeAssistant, entry: MockConfigEntry, platform: str, key: str) -> str:
+def entity_id(
+    hass: HomeAssistant, entry: MockConfigEntry, platform: str, key: str
+) -> str:
     found = er.async_get(hass).async_get_entity_id(
         platform, DOMAIN, f"{entry.entry_id}_{key}"
     )
@@ -97,7 +99,9 @@ async def test_startup_fetch_and_sensors(
     assert sensor(hass, entry, "last_fetch") != "unknown"
 
 
-async def test_commit_push_button(hass: HomeAssistant, config_dir: Path, remote: Path) -> None:
+async def test_commit_push_button(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
     entry = await setup_entry(hass, config_dir, remote)
     (config_dir / "new.yaml").write_text("n\n")
 
@@ -107,11 +111,15 @@ async def test_commit_push_button(hass: HomeAssistant, config_dir: Path, remote:
     assert sensor(hass, entry, "pending") == "0"
 
 
-async def test_commit_push_service(hass: HomeAssistant, config_dir: Path, remote: Path) -> None:
+async def test_commit_push_service(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
     await setup_entry(hass, config_dir, remote)
     (config_dir / "svc.yaml").write_text("s\n")
 
-    await hass.services.async_call(DOMAIN, "commit_push", {"message": "hello"}, blocking=True)
+    await hass.services.async_call(
+        DOMAIN, "commit_push", {"message": "hello"}, blocking=True
+    )
 
     assert "svc.yaml" in remote_files(remote)
 
@@ -131,7 +139,9 @@ async def test_fetch_button_only_updates_behind(
 async def test_pull_reloads_included_domain(
     hass: HomeAssistant, tmp_path: Path, config_dir: Path, remote: Path
 ) -> None:
-    (config_dir / "configuration.yaml").write_text("automation: !include automations.yaml\n")
+    (config_dir / "configuration.yaml").write_text(
+        "automation: !include automations.yaml\n"
+    )
     (config_dir / "automations.yaml").write_text("[]\n")
     entry = await setup_entry(hass, config_dir, remote)
     other_commit(other_clone(tmp_path, remote), {"automations.yaml": "[]\n# changed\n"})
@@ -154,7 +164,10 @@ async def test_pull_requiring_restart_raises_fixable_issue(
 ) -> None:
     (config_dir / "configuration.yaml").write_text("logger:\n")
     entry = await setup_entry(hass, config_dir, remote)
-    other_commit(other_clone(tmp_path, remote), {"configuration.yaml": "logger:\n  default: debug\n"})
+    other_commit(
+        other_clone(tmp_path, remote),
+        {"configuration.yaml": "logger:\n  default: debug\n"},
+    )
     activity = async_capture_events(hass, "logbook_entry")
 
     with patch(CHECK, new=AsyncMock(return_value=VALID)):
@@ -169,7 +182,9 @@ async def test_pull_requiring_restart_raises_fixable_issue(
 async def test_pull_with_invalid_config_neither_reloads_nor_restarts(
     hass: HomeAssistant, tmp_path: Path, config_dir: Path, remote: Path
 ) -> None:
-    (config_dir / "configuration.yaml").write_text("automation: !include automations.yaml\n")
+    (config_dir / "configuration.yaml").write_text(
+        "automation: !include automations.yaml\n"
+    )
     (config_dir / "automations.yaml").write_text("[]\n")
     entry = await setup_entry(hass, config_dir, remote)
     other_commit(other_clone(tmp_path, remote), {"automations.yaml": "broken\n"})
@@ -211,7 +226,9 @@ async def test_auth_failure_raises_fixable_issue(
     entry = await setup_entry(hass, config_dir, remote)
 
     with (
-        patch.object(GitRepo, "fetch", side_effect=GitConfigError(AUTH_FAILED, "denied")),
+        patch.object(
+            GitRepo, "fetch", side_effect=GitConfigError(AUTH_FAILED, "denied")
+        ),
         pytest.raises(HomeAssistantError),
     ):
         await press(hass, entry, "fetch")

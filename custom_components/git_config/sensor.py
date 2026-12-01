@@ -76,7 +76,9 @@ class GitSensor(GitEntity, SensorEntity):
 
     entity_description: GitSensorDescription
 
-    def __init__(self, coordinator: GitCoordinator, description: GitSensorDescription) -> None:
+    def __init__(
+        self, coordinator: GitCoordinator, description: GitSensorDescription
+    ) -> None:
         """Initialize."""
         super().__init__(coordinator, description.key)
         self.entity_description = description

@@ -11,10 +11,19 @@ import pytest
 from custom_components.git_config import errors
 from custom_components.git_config.git_ops import GitRepo
 
-from .helpers import BRANCH, make_repo, other_clone, other_commit, remote_files, seed_remote
+from .helpers import (
+    BRANCH,
+    make_repo,
+    other_clone,
+    other_commit,
+    remote_files,
+    seed_remote,
+)
 
 
-def test_adopt_empty_remote_pushes_initial_commit(config_dir: Path, remote: Path) -> None:
+def test_adopt_empty_remote_pushes_initial_commit(
+    config_dir: Path, remote: Path
+) -> None:
     (config_dir / "configuration.yaml").write_text("homeassistant:\n")
     (config_dir / "secrets.yaml").write_text("pw: x\n")
     (config_dir / ".storage").mkdir()
@@ -35,7 +44,9 @@ def test_adopt_empty_remote_pushes_initial_commit(config_dir: Path, remote: Path
 def test_adopt_populated_remote_keeps_local_files(
     tmp_path: Path, config_dir: Path, remote: Path
 ) -> None:
-    seed_remote(tmp_path, remote, {"configuration.yaml": "remote\n", "extra.yaml": "e\n"})
+    seed_remote(
+        tmp_path, remote, {"configuration.yaml": "remote\n", "extra.yaml": "e\n"}
+    )
     (config_dir / "configuration.yaml").write_text("local\n")
 
     repo = make_repo(config_dir, remote)
@@ -48,7 +59,9 @@ def test_adopt_populated_remote_keeps_local_files(
     assert status.ahead == status.behind == 0
 
 
-def test_adopt_rejects_remote_mismatch(config_dir: Path, remote: Path, tmp_path: Path) -> None:
+def test_adopt_rejects_remote_mismatch(
+    config_dir: Path, remote: Path, tmp_path: Path
+) -> None:
     make_repo(config_dir, remote).adopt()
     other = tmp_path / "elsewhere.git"
     Repo.init_bare(str(other), mkdir=True)
@@ -65,7 +78,9 @@ def test_adopt_rejects_unrelated_history(
     local.close()
     (config_dir / "b.yaml").write_text("b\n")
     porcelain.add(str(config_dir))
-    porcelain.commit(str(config_dir), message=b"local", author=b"L <l@x>", committer=b"L <l@x>")
+    porcelain.commit(
+        str(config_dir), message=b"local", author=b"L <l@x>", committer=b"L <l@x>"
+    )
 
     with pytest.raises(errors.GitConfigError) as err:
         make_repo(config_dir, remote).adopt()
@@ -105,15 +120,22 @@ def test_commit_push_untracks_protected_and_survives_negation(
     assert "secrets.yaml" not in files
     assert not any(f.startswith(".storage/") for f in files)
     assert result.pushed
-    assert ".storage/" in ignore.read_text().splitlines()[-2:][0] or ".storage/" in ignore.read_text()
+    assert (
+        ".storage/" in ignore.read_text().splitlines()[-2:][0]
+        or ".storage/" in ignore.read_text()
+    )
 
 
-def test_commit_push_untracks_previously_tracked_secret(config_dir: Path, remote: Path) -> None:
+def test_commit_push_untracks_previously_tracked_secret(
+    config_dir: Path, remote: Path
+) -> None:
     (config_dir / "secrets.yaml").write_text("pw: x\n")
     local = Repo.init(str(config_dir), default_branch=BRANCH.encode())
     local.close()
     porcelain.add(str(config_dir), paths=["secrets.yaml"])
-    porcelain.commit(str(config_dir), message=b"oops", author=b"L <l@x>", committer=b"L <l@x>")
+    porcelain.commit(
+        str(config_dir), message=b"oops", author=b"L <l@x>", committer=b"L <l@x>"
+    )
 
     repo = make_repo(config_dir, remote)
     result = repo.adopt()
@@ -147,7 +169,9 @@ def test_pull_fast_forwards_and_reports_changes(
     assert repo.status().behind == 0
 
 
-def test_pull_deletes_removed_files(tmp_path: Path, config_dir: Path, remote: Path) -> None:
+def test_pull_deletes_removed_files(
+    tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
     (config_dir / "gone.yaml").write_text("g\n")
     repo = make_repo(config_dir, remote)
     repo.adopt()
@@ -159,7 +183,9 @@ def test_pull_deletes_removed_files(tmp_path: Path, config_dir: Path, remote: Pa
     assert not (config_dir / "gone.yaml").exists()
 
 
-def test_pull_refuses_pending_changes(tmp_path: Path, config_dir: Path, remote: Path) -> None:
+def test_pull_refuses_pending_changes(
+    tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
     repo = make_repo(config_dir, remote)
     repo.adopt()
     (config_dir / "dirty.yaml").write_text("d\n")
@@ -169,7 +195,9 @@ def test_pull_refuses_pending_changes(tmp_path: Path, config_dir: Path, remote: 
     assert err.value.code == errors.PENDING_CHANGES
 
 
-def test_pull_refuses_divergence(tmp_path: Path, config_dir: Path, remote: Path) -> None:
+def test_pull_refuses_divergence(
+    tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
     repo = make_repo(config_dir, remote)
     repo.adopt()
     clone = other_clone(tmp_path, remote)
@@ -177,7 +205,9 @@ def test_pull_refuses_divergence(tmp_path: Path, config_dir: Path, remote: Path)
     (config_dir / "mine.yaml").write_text("m\n")
     # Commit locally without pushing.
     porcelain.add(str(config_dir))
-    porcelain.commit(str(config_dir), message=b"mine", author=b"L <l@x>", committer=b"L <l@x>")
+    porcelain.commit(
+        str(config_dir), message=b"mine", author=b"L <l@x>", committer=b"L <l@x>"
+    )
 
     with pytest.raises(errors.GitConfigError) as err:
         repo.pull()
@@ -218,7 +248,9 @@ def test_pull_refuses_to_overwrite_ignored_file(
     assert (config_dir / "tts" / "cache.yaml").read_text() == "local\n"
 
 
-def test_commit_push_refuses_when_behind(tmp_path: Path, config_dir: Path, remote: Path) -> None:
+def test_commit_push_refuses_when_behind(
+    tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
     repo = make_repo(config_dir, remote)
     repo.adopt()
     clone = other_clone(tmp_path, remote)

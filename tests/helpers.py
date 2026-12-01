@@ -24,7 +24,9 @@ def other_clone(tmp_path: Path, remote: Path, name: str = "other") -> Path:
     return path
 
 
-def other_commit(path: Path, files: dict[str, str | None], message: str = "other") -> None:
+def other_commit(
+    path: Path, files: dict[str, str | None], message: str = "other"
+) -> None:
     for name, content in files.items():
         target = path / name
         if content is None:
@@ -35,7 +37,9 @@ def other_commit(path: Path, files: dict[str, str | None], message: str = "other
     # Stage explicitly: the clone's .gitignore would skip protected/ignored paths.
     with Repo(str(path)) as repo:
         repo.get_worktree().stage(list(files))
-    porcelain.commit(str(path), message=message.encode(), author=b"O <o@x>", committer=b"O <o@x>")
+    porcelain.commit(
+        str(path), message=message.encode(), author=b"O <o@x>", committer=b"O <o@x>"
+    )
     porcelain.push(str(path), "origin", refspecs=[f"refs/heads/{BRANCH}".encode()])
 
 
@@ -43,7 +47,8 @@ def remote_files(remote: Path) -> set[str]:
     with Repo(str(remote)) as repo:
         head = repo.refs[f"refs/heads/{BRANCH}".encode()]
         return {
-            e.path.decode() for e in iter_tree_contents(repo.object_store, repo[head].tree)
+            e.path.decode()
+            for e in iter_tree_contents(repo.object_store, repo[head].tree)
         }
 
 
@@ -57,5 +62,7 @@ def seed_remote(tmp_path: Path, remote: Path, files: dict[str, str]) -> None:
         (seed / name).parent.mkdir(parents=True, exist_ok=True)
         (seed / name).write_text(content)
     porcelain.add(str(seed))
-    porcelain.commit(str(seed), message=b"seed", author=b"S <s@x>", committer=b"S <s@x>")
+    porcelain.commit(
+        str(seed), message=b"seed", author=b"S <s@x>", committer=b"S <s@x>"
+    )
     porcelain.push(str(seed), "origin", refspecs=[f"refs/heads/{BRANCH}".encode()])

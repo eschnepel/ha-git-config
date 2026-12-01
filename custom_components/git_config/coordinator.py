@@ -200,7 +200,9 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
                 severity=ir.IssueSeverity.ERROR,
                 error=check.error_str,
             )
-            self._log_activity("Pulled changes not reloaded: configuration check failed")
+            self._log_activity(
+                "Pulled changes not reloaded: configuration check failed"
+            )
             return
         ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONFIG_INVALID)
 
@@ -235,7 +237,8 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
     def _log_activity(self, message: str) -> None:
         """Show a line in the Activity panel (same event as logbook.log)."""
         self.hass.bus.async_fire(
-            "logbook_entry", {"name": "Git Config", "message": message, "domain": DOMAIN}
+            "logbook_entry",
+            {"name": "Git Config", "message": message, "domain": DOMAIN},
         )
 
 

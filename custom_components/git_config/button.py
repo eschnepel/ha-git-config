@@ -53,7 +53,9 @@ class GitButton(GitEntity, ButtonEntity):
 
     entity_description: GitButtonDescription
 
-    def __init__(self, coordinator: GitCoordinator, description: GitButtonDescription) -> None:
+    def __init__(
+        self, coordinator: GitCoordinator, description: GitButtonDescription
+    ) -> None:
         """Initialize."""
         super().__init__(coordinator, description.key)
         self.entity_description = description

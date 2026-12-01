@@ -43,7 +43,9 @@ USER_INPUT = {
 
 
 async def start_flow(hass: HomeAssistant, user_input: dict[str, str]):
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.FORM
     return await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
 
@@ -84,7 +86,11 @@ async def test_full_flow_creates_entry(hass: HomeAssistant) -> None:
 
 @pytest.mark.parametrize(
     ("code", "error"),
-    [(AUTH_FAILED, "auth_failed"), (HOST_KEY_MISMATCH, "host_key_mismatch"), ("diverged", "operation_failed")],
+    [
+        (AUTH_FAILED, "auth_failed"),
+        (HOST_KEY_MISMATCH, "host_key_mismatch"),
+        ("diverged", "operation_failed"),
+    ],
 )
 async def test_adopt_failure_is_shown_and_retryable(
     hass: HomeAssistant, code: str, error: str
@@ -99,9 +105,13 @@ async def test_adopt_failure_is_shown_and_retryable(
     assert failed["errors"] == {"base": error}
 
 
-async def test_single_instance(hass: HomeAssistant, config_dir: Path, remote: Path) -> None:
+async def test_single_instance(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
     await setup_entry(hass, config_dir, remote)
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "single_instance_allowed"
 
@@ -160,12 +170,15 @@ async def test_options_reject_negation(
     assert result["errors"] == {"add": "invalid_entry"}
 
 
-async def test_options_change_author(hass: HomeAssistant, config_dir: Path, remote: Path) -> None:
+async def test_options_change_author(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
     entry = await setup_entry(hass, config_dir, remote)
     form = await open_options(hass, entry, "author")
 
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_AUTHOR_NAME: "New Name", CONF_AUTHOR_EMAIL: "new@example.com"}
+        form["flow_id"],
+        {CONF_AUTHOR_NAME: "New Name", CONF_AUTHOR_EMAIL: "new@example.com"},
     )
     await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -173,7 +186,9 @@ async def test_options_change_author(hass: HomeAssistant, config_dir: Path, remo
     assert entry.options[CONF_AUTHOR_NAME] == "New Name"
 
 
-async def test_options_regenerate_key(hass: HomeAssistant, config_dir: Path, remote: Path) -> None:
+async def test_options_regenerate_key(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
     entry = await setup_entry(hass, config_dir, remote)
     old = entry.data[CONF_PRIVATE_KEY]
     form = await open_options(hass, entry, "key")
@@ -230,7 +245,9 @@ def test_generated_key_loads_in_paramiko() -> None:
 def test_vendor_refuses_other_hosts() -> None:
     private, _ = ssh.generate_keypair()
     with pytest.raises(GitConfigError) as err:
-        ssh.PinnedSSHVendor(private).run_command("evil.example.com", b"git-upload-pack 'x'")
+        ssh.PinnedSSHVendor(private).run_command(
+            "evil.example.com", b"git-upload-pack 'x'"
+        )
     assert err.value.code == HOST_KEY_MISMATCH
 
 

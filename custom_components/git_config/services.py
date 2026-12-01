@@ -22,7 +22,9 @@ def _coordinator(hass: HomeAssistant) -> GitCoordinator:
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is ConfigEntryState.LOADED:
             return entry.runtime_data
-    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+    raise ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="not_loaded"
+    )
 
 
 def async_register_services(hass: HomeAssistant) -> None:

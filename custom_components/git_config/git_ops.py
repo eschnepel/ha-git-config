@@ -113,7 +113,9 @@ def _map_error(err: Exception) -> GitConfigError:
     lowered = text.lower()
     if "repository not found" in lowered:
         return GitConfigError(NOT_FOUND, text)
-    if "permission denied" in lowered or isinstance(err, paramiko.AuthenticationException):
+    if "permission denied" in lowered or isinstance(
+        err, paramiko.AuthenticationException
+    ):
         return GitConfigError(AUTH_FAILED, text)
     return GitConfigError(OPERATION_FAILED, text)
 
@@ -138,7 +140,9 @@ class GitRepo:
         self._vendor = PinnedSSHVendor(private_key) if private_key else None
         self._local_ref = f"refs/heads/{branch}".encode()
         self._remote_ref = f"refs/remotes/origin/{branch}".encode()
-        self._history_cache: tuple[tuple[bytes | None, bytes | None], bool] | None = None
+        self._history_cache: tuple[tuple[bytes | None, bytes | None], bool] | None = (
+            None
+        )
 
     # -- helpers -----------------------------------------------------------
 
@@ -195,7 +199,9 @@ class GitRepo:
         if self._history_cache and self._history_cache[0] == key:
             return self._history_cache[1]
         paths = [e.rstrip("/").encode() for e in PROTECTED_ENTRIES]
-        found = any(True for _ in repo.get_walker(include=include, paths=paths, max_entries=1))
+        found = any(
+            True for _ in repo.get_walker(include=include, paths=paths, max_entries=1)
+        )
         self._history_cache = (key, found)
         return found
 
@@ -371,7 +377,9 @@ class GitRepo:
             if remote is not None and local is not None:
                 self._require_related(repo, local, remote)
                 if self._count(repo, remote, local):
-                    code = DIVERGED if self._count(repo, local, remote) else BEHIND_REMOTE
+                    code = (
+                        DIVERGED if self._count(repo, local, remote) else BEHIND_REMOTE
+                    )
                     raise GitConfigError(code)
             commit = self._commit_all(repo, message)
             local = self._ref(repo, self._local_ref)
@@ -404,18 +412,14 @@ class GitRepo:
                 (c.old.path if c.old else None, c.new.path if c.new else None)
                 for c in tree_changes(repo.object_store, old_tree, new_tree)
             ]
-            touched = sorted(
-                {os.fsdecode(p) for pair in changes for p in pair if p}
-            )
+            touched = sorted({os.fsdecode(p) for pair in changes for p in pair if p})
             offending = [p for p in touched if is_protected(p)]
             if offending:
                 raise GitConfigError(PROTECTED_IN_REMOTE, ", ".join(offending))
             collisions = [
                 os.fsdecode(new)
                 for old, new in changes
-                if new
-                and not old
-                and os.path.lexists(self.path / os.fsdecode(new))
+                if new and not old and os.path.lexists(self.path / os.fsdecode(new))
             ]
             if collisions:
                 raise GitConfigError(OVERWRITE, ", ".join(sorted(collisions)))

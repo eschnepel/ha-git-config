@@ -54,7 +54,11 @@ def _compose(text: str) -> yaml.MappingNode | None:
 
 
 def _rel(base: str, target: str) -> str:
-    return PurePosixPath(base, target).as_posix() if base else PurePosixPath(target).as_posix()
+    return (
+        PurePosixPath(base, target).as_posix()
+        if base
+        else PurePosixPath(target).as_posix()
+    )
 
 
 def _walk_includes(node: yaml.Node) -> Iterable[tuple[str, str]]:
@@ -95,7 +99,14 @@ def _collect(
             continue
         if nested is not None:
             parent = PurePosixPath(rel).parent.as_posix()
-            _collect(config_dir, "" if parent == "." else parent, nested, domain, out, depth + 1)
+            _collect(
+                config_dir,
+                "" if parent == "." else parent,
+                nested,
+                domain,
+                out,
+                depth + 1,
+            )
 
 
 def _collect_packages(node: yaml.Node, out: _IncludeMap) -> None:
@@ -125,7 +136,9 @@ def _build_include_map(config_dir: Path, root: yaml.MappingNode) -> _IncludeMap:
 def _key_spans(text: str, root: yaml.MappingNode) -> dict[str, str]:
     spans: dict[str, str] = {}
     for key_node, value_node in root.value:
-        spans[str(key_node.value)] = text[key_node.start_mark.index : value_node.end_mark.index]
+        spans[str(key_node.value)] = text[
+            key_node.start_mark.index : value_node.end_mark.index
+        ]
     return spans
 
 
@@ -174,7 +187,9 @@ def build_plan(
         elif path in include_map.package_files or any(
             _in_dir(path, d) for d in include_map.package_dirs
         ):
-            found = _top_level_domains(change.old_text) | _top_level_domains(change.new_text)
+            found = _top_level_domains(change.old_text) | _top_level_domains(
+                change.new_text
+            )
             if found:
                 domains |= found
             else:
@@ -198,7 +213,9 @@ def build_plan(
     return plan
 
 
-def _diff_configuration(change: ChangedFile, domains: set[str], plan: ApplyPlan) -> None:
+def _diff_configuration(
+    change: ChangedFile, domains: set[str], plan: ApplyPlan
+) -> None:
     try:
         new_root = _compose(change.new_text or "")
         old_root = _compose(change.old_text or "") if change.old_text else None
@@ -213,7 +230,9 @@ def _diff_configuration(change: ChangedFile, domains: set[str], plan: ApplyPlan)
     for key in new_spans.keys() | old_spans.keys():
         if new_spans.get(key) == old_spans.get(key):
             continue
-        if key == CORE_DOMAIN and "packages" in (new_spans.get(key, "") + old_spans.get(key, "")):
+        if key == CORE_DOMAIN and "packages" in (
+            new_spans.get(key, "") + old_spans.get(key, "")
+        ):
             plan.restart_reasons.append("homeassistant packages changed")
         else:
             domains.add(_domain(key))

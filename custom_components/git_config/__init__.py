@@ -49,7 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GitConfigEntry) -> bool:
 
     # Fixed cadence: the startup minute is the hourly fetch minute.
     entry.async_on_unload(
-        async_track_time_interval(hass, coordinator.async_scheduled_fetch, FETCH_INTERVAL)
+        async_track_time_interval(
+            hass, coordinator.async_scheduled_fetch, FETCH_INTERVAL
+        )
     )
     entry.async_create_background_task(
         hass, coordinator.async_scheduled_fetch(), f"{DOMAIN}_initial_fetch"

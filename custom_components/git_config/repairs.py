@@ -15,11 +15,15 @@ from .keys import async_new_keypair, async_store_keypair
 class RestartFlow(RepairsFlow):
     """Restart Home Assistant to apply pulled changes."""
 
-    async def async_step_init(self, user_input: dict[str, str] | None = None) -> FlowResult:
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
         """Start the flow."""
         return await self.async_step_confirm()
 
-    async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> FlowResult:
+    async def async_step_confirm(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
         """Confirm and restart."""
         if user_input is not None:
             await self.hass.services.async_call("homeassistant", "restart")
@@ -35,7 +39,9 @@ class RegenerateKeyFlow(RepairsFlow):
         self._private = ""
         self._public = ""
 
-    async def async_step_init(self, user_input: dict[str, str] | None = None) -> FlowResult:
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
         """Generate a key and show it."""
         if not self._private:
             self._private, self._public = await async_new_keypair(self.hass)
