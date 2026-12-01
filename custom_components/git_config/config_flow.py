@@ -55,7 +55,7 @@ _KNOWN_ERRORS = {
 
 def _deploy_keys_url(remote_url: str) -> str:
     """Return the GitHub page where deploy keys are added for the remote."""
-    path = remote_url.split(":", 1)[1].removesuffix(".git")
+    path = remote_url.partition(":")[2].removesuffix(".git")
     return f"https://github.com/{path}/settings/keys/new"
 
 

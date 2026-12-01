@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    async_capture_events,
     async_mock_service,
 )
 
@@ -135,11 +136,14 @@ async def test_pull_reloads_included_domain(
     entry = await setup_entry(hass, config_dir, remote)
     other_commit(other_clone(tmp_path, remote), {"automations.yaml": "[]\n# changed\n"})
     reloads = async_mock_service(hass, "automation", "reload")
+    activity = async_capture_events(hass, "logbook_entry")
 
     with patch(CHECK, new=AsyncMock(return_value=VALID)):
         await press(hass, entry, "pull")
+    await hass.async_block_till_done()
 
     assert len(reloads) == 1
+    assert [e.data["message"] for e in activity] == ["Reloaded YAML: automation"]
     assert issue(hass, ISSUE_RESTART_REQUIRED) is None
     assert sensor(hass, entry, "behind") == "0"
     assert "changed" in (config_dir / "automations.yaml").read_text()
@@ -151,12 +155,15 @@ async def test_pull_requiring_restart_raises_fixable_issue(
     (config_dir / "configuration.yaml").write_text("logger:\n")
     entry = await setup_entry(hass, config_dir, remote)
     other_commit(other_clone(tmp_path, remote), {"configuration.yaml": "logger:\n  default: debug\n"})
+    activity = async_capture_events(hass, "logbook_entry")
 
     with patch(CHECK, new=AsyncMock(return_value=VALID)):
         await press(hass, entry, "pull")
+    await hass.async_block_till_done()
 
     restart = issue(hass, ISSUE_RESTART_REQUIRED)
     assert restart and restart.is_fixable
+    assert "restart required" in activity[0].data["message"]
 
 
 async def test_pull_with_invalid_config_neither_reloads_nor_restarts(
@@ -168,11 +175,14 @@ async def test_pull_with_invalid_config_neither_reloads_nor_restarts(
     other_commit(other_clone(tmp_path, remote), {"automations.yaml": "broken\n"})
     reloads = async_mock_service(hass, "automation", "reload")
     bad = SimpleNamespace(errors=["x"], error_str="automation: invalid")
+    activity = async_capture_events(hass, "logbook_entry")
 
     with patch(CHECK, new=AsyncMock(return_value=bad)):
         await press(hass, entry, "pull")
+    await hass.async_block_till_done()
 
     assert not reloads
+    assert "not reloaded" in activity[0].data["message"]
     assert issue(hass, ISSUE_CONFIG_INVALID)
     assert issue(hass, ISSUE_RESTART_REQUIRED) is None
     assert (config_dir / "automations.yaml").read_text() == "broken\n"

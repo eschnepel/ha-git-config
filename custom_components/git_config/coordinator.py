@@ -200,12 +200,14 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
                 severity=ir.IssueSeverity.ERROR,
                 error=check.error_str,
             )
+            self._log_activity("Pulled changes not reloaded: configuration check failed")
             return
         ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONFIG_INVALID)
 
         plan = await self.hass.async_add_executor_job(
             build_plan, self.repo.path, result.changed, self._has_reload
         )
+        reloaded: list[str] = []
         if not plan.needs_restart:
             for domain in sorted(plan.reload_domains):
                 service = "reload_core_config" if domain == CORE_DOMAIN else "reload"
@@ -213,12 +215,28 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
                     await self.hass.services.async_call(domain, service, blocking=True)
                 except HomeAssistantError as err:
                     plan.restart_reasons.append(f"{domain} reload failed: {err}")
+                else:
+                    reloaded.append(domain)
         if plan.needs_restart:
             self._create_issue(
                 ISSUE_RESTART_REQUIRED,
                 fixable=True,
                 reasons=", ".join(plan.restart_reasons[:5]),
             )
+        message = (
+            f"Reloaded YAML: {', '.join(reloaded)}"
+            if reloaded
+            else "Pulled changes required no YAML reload"
+        )
+        if plan.needs_restart:
+            message += f"; restart required: {', '.join(plan.restart_reasons[:5])}"
+        self._log_activity(message)
+
+    def _log_activity(self, message: str) -> None:
+        """Show a line in the Activity panel (same event as logbook.log)."""
+        self.hass.bus.async_fire(
+            "logbook_entry", {"name": "Git Config", "message": message, "domain": DOMAIN}
+        )
 
 
 def _as_ha_error(err: GitConfigError) -> HomeAssistantError:
