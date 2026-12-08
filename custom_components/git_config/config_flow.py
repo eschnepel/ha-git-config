@@ -223,6 +223,7 @@ class GitConfigOptionsFlow(OptionsFlow):
                 except (ValueError, OSError):
                     errors["base"] = "config_file_unusable"
                 else:
+                    await self.config_entry.runtime_data.async_refresh()
                     return self.async_create_entry(data=dict(self.config_entry.options))
 
         return self.async_show_form(
@@ -259,6 +260,7 @@ class GitConfigOptionsFlow(OptionsFlow):
                 await self.hass.async_add_executor_job(
                     repo.update_ignore, add, user_input.get("remove", [])
                 )
+                await self.config_entry.runtime_data.async_refresh()
                 return self.async_create_entry(data=dict(self.config_entry.options))
 
         return self.async_show_form(

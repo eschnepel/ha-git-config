@@ -33,7 +33,7 @@ from custom_components.git_config.errors import (
 from custom_components.git_config.git_ops import AdoptResult, GitRepo
 from custom_components.git_config.repairs import RegenerateKeyFlow, RestartFlow
 
-from .test_integration import setup_entry
+from .test_integration import sensor, setup_entry
 
 USER_INPUT = {
     CONF_REMOTE_URL: "git@github.com:owner/repo.git",
@@ -188,6 +188,25 @@ async def test_options_edit_apply_ignore_patterns(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     saved = yaml.safe_load((config_dir / ".ha-git-config.yaml").read_text())
     assert saved == {"apply_ignore": ["dashboard-parts/**", "*.md"]}
+
+
+async def test_options_changes_update_pending_count_immediately(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    assert sensor(hass, entry, "pending") == "0"
+
+    form = await open_options(hass, entry, "apply_ignore")
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {"patterns": "dashboard-parts/**"}
+    )
+    assert sensor(hass, entry, "pending") == "1"
+
+    form = await open_options(hass, entry, "ignore")
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {"add": "*.bak", "remove": ["tts/"]}
+    )
+    assert sensor(hass, entry, "pending") == "2"
 
 
 async def test_options_reject_invalid_apply_ignore_pattern(
