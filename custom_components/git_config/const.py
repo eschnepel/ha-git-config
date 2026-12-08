@@ -33,6 +33,12 @@ DEFAULT_IGNORE_ENTRIES: tuple[str, ...] = (
     "tts/",
     "__pycache__/",
 )
+
+# Optional settings file in the Config Repo; patterns under this key name files
+# that Apply skips (they are not loaded by Home Assistant).
+CONFIG_FILE = ".ha-git-config.yaml"
+KEY_APPLY_IGNORE = "apply_ignore"
+
 BLOCK_BEGIN = "# >>> git_config managed >>>"
 BLOCK_END = "# <<< git_config managed <<<"
 

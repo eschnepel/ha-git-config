@@ -29,6 +29,23 @@ What the `git_config` integration does for a Home Assistant user. Terms are defi
 - Protected Entries (`.storage/`, `secrets.yaml`) are not offered for removal and are re-added if missing, including after edits made outside Home Assistant. This is enforced at startup and before every Commit & Push.
 - Change the commit author name and email.
 - Regenerate the Deploy Key and show the new public key.
+- Edit the Apply Ignore list (see below). The current patterns are shown and changes are written back to `.ha-git-config.yaml`.
+
+## Repo settings file
+
+An optional `.ha-git-config.yaml` in the Config Repo root, so the settings travel with the repo:
+
+```yaml
+apply_ignore:
+  - a-private-folder/**
+  - "*.md"
+```
+
+- `apply_ignore` is the Apply Ignore list: glob patterns for repo-relative paths that Apply skips, so they cause neither a reload nor a Restart Required. Use it for YAML files Home Assistant never loads, such as dashboard snippets or markdown files.
+- Matching follows `.gitignore` conventions: `*` and `?` stay within one path segment, `**` crosses segments, and a pattern without `/` matches at any depth. A match on a directory covers everything below it. No negation.
+- The file is read on every Apply. Changes to `.ha-git-config.yaml` itself never trigger a reload or restart.
+- An unreadable file or invalid pattern is logged and ignored, so nothing is skipped.
+- The options flow rewrites the file, keeping other keys and removing it when it ends up empty. The change is a Pending Change until committed and pushed.
 
 ## Actions
 
@@ -59,6 +76,7 @@ Runs after a successful pull, once Home Assistant's config check passes. If the 
 - A domain is reloadable if it registers a `reload` service, found at runtime. The integration calls it. The `homeassistant:` key maps to `homeassistant.reload_core_config`.
 - **Restart Required** is raised when a changed file or key cannot be resolved to a reloadable domain, or when anything under `custom_components/` changes. The Repairs fix restarts Home Assistant.
 - File types that carry no configuration (docs, images, `www/`) cause no action.
+- Files matching the Apply Ignore list in `.ha-git-config.yaml` are skipped.
 
 ## Entities
 

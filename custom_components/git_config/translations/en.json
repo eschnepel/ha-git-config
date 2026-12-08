@@ -41,8 +41,16 @@
         "title": "Git Config options",
         "menu_options": {
           "ignore": "Edit ignore entries",
+          "apply_ignore": "Edit files ignored by Apply",
           "author": "Change commit author",
           "key": "Regenerate deploy key"
+        }
+      },
+      "apply_ignore": {
+        "title": "Files ignored by Apply",
+        "description": "Glob patterns (one per line, relative to the configuration directory) for changed files that need neither a reload nor a restart, for example `dashboard-parts/**` or `*.md`. Stored in `{file}`; commit and push it to share the list.",
+        "data": {
+          "patterns": "Patterns"
         }
       },
       "ignore": {
@@ -67,6 +75,8 @@
     },
     "error": {
       "invalid_entry": "Entries must not be empty, comments or negations (starting with # or !).",
+      "invalid_pattern": "Patterns must be relative paths without `..`.",
+      "config_file_unusable": "The settings file cannot be read or written. Fix or remove it and try again.",
       "invalid_author": "Name and email must not be empty or contain < or >."
     },
     "abort": {

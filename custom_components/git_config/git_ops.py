@@ -19,7 +19,7 @@ from dulwich.graph import find_merge_base
 from dulwich.repo import Repo
 import paramiko
 
-from .const import PROTECTED_ENTRIES
+from .const import CONFIG_FILE, PROTECTED_ENTRIES
 from .errors import (
     AUTH_FAILED,
     BEHIND_REMOTE,
@@ -36,6 +36,7 @@ from .errors import (
     GitConfigError,
 )
 from .ignore import read_entries, sync_file
+from .repo_config import read_apply_ignore, write_apply_ignore
 from .ssh import PinnedSSHVendor
 
 _LOGGER = logging.getLogger(__name__)
@@ -320,6 +321,14 @@ class GitRepo:
         """Return the user-managed entries of the Managed Ignore Block."""
         path = self.path / ".gitignore"
         return read_entries(path.read_text(encoding="utf-8") if path.exists() else "")
+
+    def apply_ignore(self) -> list[str]:
+        """Return the Apply Ignore patterns from the repo's settings file."""
+        return read_apply_ignore(self.path / CONFIG_FILE)
+
+    def update_apply_ignore(self, patterns: list[str]) -> None:
+        """Replace the Apply Ignore patterns; raises ValueError for an unusable file."""
+        write_apply_ignore(self.path / CONFIG_FILE, patterns)
 
     def adopt(self) -> AdoptResult:
         """Bring the configuration directory under git control against the remote."""

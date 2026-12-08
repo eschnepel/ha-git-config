@@ -8,7 +8,9 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from .const import CONFIG_FILE
 from .git_ops import ChangedFile
+from .repo_config import build_matcher, read_apply_ignore
 
 CORE_DOMAIN = "homeassistant"
 _FILE_INCLUDE = "!include"
@@ -177,7 +179,11 @@ def build_plan(
         plan.restart_reasons.append(f"configuration.yaml could not be analysed: {err}")
         return plan
 
+    is_ignored = build_matcher(read_apply_ignore(config_dir / CONFIG_FILE))
+
     for path, change in paths.items():
+        if is_ignored(path):
+            continue
         if path.startswith("custom_components/"):
             plan.restart_reasons.append(path)
         elif path == "configuration.yaml":

@@ -29,6 +29,7 @@ from .const import (
     CONF_PRIVATE_KEY,
     CONF_PUBLIC_KEY,
     CONF_REMOTE_URL,
+    CONFIG_FILE,
     DEFAULT_AUTHOR_EMAIL,
     DEFAULT_AUTHOR_NAME,
     DEFAULT_BRANCH,
@@ -40,6 +41,7 @@ from .errors import GitConfigError
 from .git_ops import GitRepo
 from .ignore import normalize_entry
 from .keys import async_new_keypair, async_store_keypair
+from .repo_config import normalize_pattern
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -188,7 +190,53 @@ class GitConfigOptionsFlow(OptionsFlow):
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
         return self.async_show_menu(
-            step_id="init", menu_options=["ignore", "author", "key"]
+            step_id="init",
+            menu_options=["ignore", "apply_ignore", "author", "key"],
+        )
+
+    async def async_step_apply_ignore(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Edit the patterns stored in .ha-git-config.yaml that Apply skips."""
+        repo: GitRepo = self.config_entry.runtime_data.repo
+        errors: dict[str, str] = {}
+        current = await self.hass.async_add_executor_job(repo.apply_ignore)
+
+        if user_input is not None:
+            lines = [
+                line
+                for line in user_input.get("patterns", "").splitlines()
+                if line.strip()
+            ]
+            try:
+                patterns = list(
+                    dict.fromkeys(normalize_pattern(line) for line in lines)
+                )
+            except ValueError:
+                errors["patterns"] = "invalid_pattern"
+            else:
+                try:
+                    if patterns != current:
+                        await self.hass.async_add_executor_job(
+                            repo.update_apply_ignore, patterns
+                        )
+                except (ValueError, OSError):
+                    errors["base"] = "config_file_unusable"
+                else:
+                    return self.async_create_entry(data=dict(self.config_entry.options))
+
+        return self.async_show_form(
+            step_id="apply_ignore",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        "patterns",
+                        description={"suggested_value": "\n".join(current)},
+                    ): TextSelector(TextSelectorConfig(multiline=True)),
+                }
+            ),
+            description_placeholders={"file": CONFIG_FILE},
+            errors=errors,
         )
 
     async def async_step_ignore(

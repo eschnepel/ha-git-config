@@ -41,8 +41,16 @@
         "title": "Git-Config-Optionen",
         "menu_options": {
           "ignore": "Ignore-Einträge bearbeiten",
+          "apply_ignore": "Von Apply ignorierte Dateien bearbeiten",
           "author": "Commit-Autor ändern",
           "key": "Deploy-Key neu erzeugen"
+        }
+      },
+      "apply_ignore": {
+        "title": "Von Apply ignorierte Dateien",
+        "description": "Glob-Muster (eines pro Zeile, relativ zum Konfigurationsverzeichnis) für geänderte Dateien, die weder ein Neuladen noch einen Neustart erfordern, z. B. `dashboard-parts/**` oder `*.md`. Gespeichert in `{file}`; committe und pushe die Datei, um die Liste zu teilen.",
+        "data": {
+          "patterns": "Muster"
         }
       },
       "ignore": {
@@ -67,6 +75,8 @@
     },
     "error": {
       "invalid_entry": "Einträge dürfen nicht leer, Kommentare oder Negationen sein (beginnend mit # oder !).",
+      "invalid_pattern": "Muster müssen relative Pfade ohne `..` sein.",
+      "config_file_unusable": "Die Einstellungsdatei kann nicht gelesen oder geschrieben werden. Korrigiere oder entferne sie und versuche es erneut.",
       "invalid_author": "Name und E-Mail dürfen nicht leer sein und weder < noch > enthalten."
     },
     "abort": {

@@ -40,5 +40,9 @@ _Avoid_: Update, sync down
 **Apply**:
 After a pull, bring the running system in line with the changed files: reload the configuration domains that can be reloaded, otherwise require a restart. A file's domain is the top-level `configuration.yaml` key that includes it.
 
+**Apply Ignore list**:
+The `apply_ignore` glob patterns in the Config Repo's `.ha-git-config.yaml`; changed files that match are skipped by Apply, so they trigger neither a reload nor a restart.
+_Avoid_: Ignore entries (those belong to the Managed Ignore Block)
+
 **Restart Required**:
 A Repairs issue raised when pulled files cannot be hot-reloaded, offering a restart as the fix.

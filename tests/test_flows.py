@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_mock_service,
 )
+import yaml
 
 from custom_components.git_config import ssh
 from custom_components.git_config.const import (
@@ -168,6 +169,40 @@ async def test_options_reject_negation(
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"add": "invalid_entry"}
+
+
+async def test_options_edit_apply_ignore_patterns(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    (config_dir / ".ha-git-config.yaml").write_text("apply_ignore:\n  - old/**\n")
+    entry = await setup_entry(hass, config_dir, remote)
+    form = await open_options(hass, entry, "apply_ignore")
+    assert form["step_id"] == "apply_ignore"
+    (marker,) = form["data_schema"].schema
+    assert marker.description["suggested_value"] == "old/**"
+
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"patterns": "dashboard-parts/**\n\n*.md"}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    saved = yaml.safe_load((config_dir / ".ha-git-config.yaml").read_text())
+    assert saved == {"apply_ignore": ["dashboard-parts/**", "*.md"]}
+
+
+async def test_options_reject_invalid_apply_ignore_pattern(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    form = await open_options(hass, entry, "apply_ignore")
+
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"patterns": "../outside"}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"patterns": "invalid_pattern"}
+    assert not (config_dir / ".ha-git-config.yaml").exists()
 
 
 async def test_options_change_author(
