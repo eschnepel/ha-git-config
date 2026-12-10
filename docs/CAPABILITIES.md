@@ -21,7 +21,7 @@ What the `git_config` integration does for a Home Assistant user. Terms are defi
 | `.git` exists, no remote | Add remote. Remote empty: push local history. Shared ancestry: normal behind/ahead rules. Unrelated history: refuse with a Repairs issue |
 | `.git` exists, `origin` or branch differs from the input | Flow stops with an explicit error. Nothing is rewritten or switched |
 
-4. The Managed Ignore Block is seeded with `secrets.yaml`, `.storage/`, `*.db*`, `*.log*`, `.cloud/`, `deps/`, `tts/` and `__pycache__/`.
+4. The Managed Ignore Block is seeded with `secrets.yaml`, `.storage/`, `.cache/`, `.ha_run.lock`, `*.db*`, `*.log*`, `.cloud/`, `deps/`, `tts/` and `__pycache__/`.
 
 ## Ignore management (options flow)
 

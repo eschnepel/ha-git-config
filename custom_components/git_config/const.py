@@ -26,6 +26,8 @@ FETCH_INTERVAL = timedelta(hours=1)
 # Entries that may never leave the system; see ADR 0002.
 PROTECTED_ENTRIES: tuple[str, ...] = (".storage/", "secrets.yaml")
 DEFAULT_IGNORE_ENTRIES: tuple[str, ...] = (
+    ".cache/",
+    ".ha_run.lock",
     "*.db*",
     "*.log*",
     ".cloud/",
