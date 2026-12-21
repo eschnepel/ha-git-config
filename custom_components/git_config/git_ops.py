@@ -16,10 +16,11 @@ from dulwich import porcelain
 from dulwich.diff_tree import tree_changes
 from dulwich.errors import GitProtocolError, HangupException
 from dulwich.graph import find_merge_base
+from dulwich.objects import ObjectID
 from dulwich.repo import Repo
 import paramiko
 
-from .const import CONFIG_FILE, PROTECTED_ENTRIES
+from .const import CONFIG_FILE, ISSUE_LIST_LIMIT, PROTECTED_ENTRIES
 from .errors import (
     AUTH_FAILED,
     BEHIND_REMOTE,
@@ -67,6 +68,8 @@ class RepoStatus:
     behind: int
     head: str | None
     protected_in_history: bool
+    pending_files: tuple[str, ...] = ()
+    incoming_commits: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -362,12 +365,33 @@ class GitRepo:
         with closing(self._open()) as repo:
             local = self._ref(repo, self._local_ref)
             remote = self._ref(repo, self._remote_ref)
+            pending_files = tuple(sorted(self._pending_paths(repo)))
+            incoming_commits: list[str] = []
+            behind = 0
+            if remote:
+                for entry in repo.get_walker(
+                    include=[ObjectID(remote)],
+                    exclude=[ObjectID(local)] if local else None,
+                ):
+                    behind += 1
+                    if len(incoming_commits) < ISSUE_LIST_LIMIT:
+                        subject = entry.commit.message.splitlines()
+                        text = (
+                            subject[0].decode("utf-8", errors="replace")
+                            if subject
+                            else ""
+                        )
+                        incoming_commits.append(
+                            f"{entry.commit.id.decode()[:7]} {text}"
+                        )
             return RepoStatus(
-                pending=len(self._pending_paths(repo)),
+                pending=len(pending_files),
                 ahead=self._count(repo, local, remote),
-                behind=self._count(repo, remote, local),
+                behind=behind,
                 head=local.decode() if local else None,
                 protected_in_history=self._history_has_protected(repo, local, remote),
+                pending_files=pending_files,
+                incoming_commits=tuple(incoming_commits),
             )
 
     def fetch(self) -> RepoStatus:

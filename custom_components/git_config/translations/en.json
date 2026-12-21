@@ -114,6 +114,44 @@
     "error_operation_failed": { "message": "Git operation failed: {detail}" }
   },
   "issues": {
+    "pending_changes": {
+      "title": "Configuration files have pending changes",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Commit and push pending changes",
+            "description": "{count} changed files:\n\n{items}\n\nCommit all pending changes and push them? This also pushes existing local commits.\n\n{error}"
+          }
+        },
+        "error": {
+          "action_failed": "Commit and push failed. Resolve the error and try again.",
+          "status_failed": "The repository status could not be refreshed. Check the logs and try again.",
+          "changes_remain": "Some changes remain. Review the updated list and try again."
+        },
+        "abort": {
+          "no_longer_needed": "There are no longer pending changes."
+        }
+      }
+    },
+    "pending_commits": {
+      "title": "Remote commits are available",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Fetch and pull remote commits",
+            "description": "{count} incoming commits as of the last fetch:\n\n{items}\n\nFetch and fast-forward, then apply changes? Pull is refused if local changes or other conflicts prevent it.\n\n{error}"
+          }
+        },
+        "error": {
+          "action_failed": "Fetch and pull failed. Resolve the error and try again.",
+          "status_failed": "The repository status could not be refreshed. Check the logs and try again.",
+          "changes_remain": "Some incoming commits remain. Review the updated list and try again."
+        },
+        "abort": {
+          "no_longer_needed": "There are no longer incoming commits."
+        }
+      }
+    },
     "restart_required": {
       "title": "Restart required after git pull",
       "fix_flow": {

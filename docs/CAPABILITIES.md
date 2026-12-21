@@ -38,7 +38,7 @@ An optional `.ha-git-config.yaml` in the Config Repo root, so the settings trave
 ```yaml
 apply_ignore:
   - a-private-folder/**
-  - "*.md"
+  - '*.md'
 ```
 
 - `apply_ignore` is the Apply Ignore list: glob patterns for repo-relative paths that Apply skips, so they cause neither a reload nor a Restart Required. Use it for YAML files Home Assistant never loads, such as dashboard snippets or markdown files.
@@ -93,6 +93,8 @@ Runs after a successful pull, once Home Assistant's config check passes. If the 
 
 | Issue | Raised when | Fix |
 | -- | -- | -- |
+| Pending changes | Local files have uncommitted changes | Review changed file paths, then commit and push |
+| Pending commits | The last fetch found commits not yet local | Review commit IDs and subjects, then fetch and pull |
 | Restart Required | Apply cannot hot-reload the pulled files | Restart Home Assistant |
 | Pulled config is invalid | Config check fails after a pull | Shows the error; the user corrects the repo |
 | Pull refused | Pending Changes, divergence, unrelated history or Protected Entry in the remote | Explains the cause; resolved outside Home Assistant |
@@ -100,7 +102,10 @@ Runs after a successful pull, once Home Assistant's config check passes. If the 
 | Authentication failed | GitHub rejects the Deploy Key | Links to the regenerate-key flow |
 | Host key mismatch | The remote's SSH host key is not one of GitHub's published keys | Informational; connection is refused |
 
-Issues clear themselves once the cause is gone.
+Pending lists show up to 20 entries and indicate how many more remain. Incoming commits
+reflect the last successful fetch. Both fixes use the normal action safeguards; for
+example, simultaneous local changes and remote commits require resolution outside
+Home Assistant. Issues clear themselves once the cause is gone.
 
 ## Security guarantees
 

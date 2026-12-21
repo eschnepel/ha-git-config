@@ -114,6 +114,44 @@
     "error_operation_failed": { "message": "Git-Operation fehlgeschlagen: {detail}" }
   },
   "issues": {
+    "pending_changes": {
+      "title": "Konfigurationsdateien haben ausstehende Änderungen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ausstehende Änderungen committen und pushen",
+            "description": "{count} geänderte Dateien:\n\n{items}\n\nAlle ausstehenden Änderungen committen und pushen? Vorhandene lokale Commits werden ebenfalls gepusht.\n\n{error}"
+          }
+        },
+        "error": {
+          "action_failed": "Commit und Push sind fehlgeschlagen. Behebe den Fehler und versuche es erneut.",
+          "status_failed": "Der Repository-Status konnte nicht aktualisiert werden. Prüfe die Logs und versuche es erneut.",
+          "changes_remain": "Einige Änderungen sind noch ausstehend. Prüfe die aktualisierte Liste und versuche es erneut."
+        },
+        "abort": {
+          "no_longer_needed": "Es gibt keine ausstehenden Änderungen mehr."
+        }
+      }
+    },
+    "pending_commits": {
+      "title": "Remote-Commits sind verfügbar",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remote-Commits fetchen und pullen",
+            "description": "{count} eingehende Commits beim letzten Fetch:\n\n{items}\n\nFetch und Fast-Forward ausführen und die Änderungen anwenden? Bei lokalen Änderungen oder anderen Konflikten wird der Pull abgelehnt.\n\n{error}"
+          }
+        },
+        "error": {
+          "action_failed": "Fetch und Pull sind fehlgeschlagen. Behebe den Fehler und versuche es erneut.",
+          "status_failed": "Der Repository-Status konnte nicht aktualisiert werden. Prüfe die Logs und versuche es erneut.",
+          "changes_remain": "Einige eingehende Commits sind noch ausstehend. Prüfe die aktualisierte Liste und versuche es erneut."
+        },
+        "abort": {
+          "no_longer_needed": "Es gibt keine eingehenden Commits mehr."
+        }
+      }
+    },
     "restart_required": {
       "title": "Neustart nach Git-Pull erforderlich",
       "fix_flow": {

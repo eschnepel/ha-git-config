@@ -28,6 +28,9 @@ from .const import (
     ISSUE_AUTH_FAILED,
     ISSUE_CONFIG_INVALID,
     ISSUE_HOST_KEY_MISMATCH,
+    ISSUE_LIST_LIMIT,
+    ISSUE_PENDING_CHANGES,
+    ISSUE_PENDING_COMMITS,
     ISSUE_PULL_REFUSED,
     ISSUE_RESTART_REQUIRED,
     ISSUE_SECRETS_IN_HISTORY,
@@ -92,6 +95,7 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
                     translation_placeholders={"detail": err.detail},
                 ) from err
         self._sync_history_issue(status)
+        self._sync_pending_issues(status)
         return status
 
     # -- actions -------------------------------------------------------------
@@ -185,6 +189,21 @@ class GitCoordinator(DataUpdateCoordinator[RepoStatus]):
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_SECRETS_IN_HISTORY)
 
+    def _sync_pending_issues(self, status: RepoStatus) -> None:
+        for issue_id, count, items in (
+            (ISSUE_PENDING_CHANGES, status.pending, status.pending_files),
+            (ISSUE_PENDING_COMMITS, status.behind, status.incoming_commits),
+        ):
+            if count:
+                self._create_issue(
+                    issue_id,
+                    fixable=True,
+                    count=str(count),
+                    items=_summarize(items, count),
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
     def _has_reload(self, domain: str) -> bool:
         service = "reload_core_config" if domain == CORE_DOMAIN else "reload"
         return self.hass.services.has_service(domain, service)
@@ -248,3 +267,14 @@ def _as_ha_error(err: GitConfigError) -> HomeAssistantError:
         translation_key=f"error_{err.code}",
         translation_placeholders={"detail": err.detail},
     )
+
+
+def _summarize(items: tuple[str, ...], count: int) -> str:
+    """Render a bounded list without interpreting paths or subjects as Markdown."""
+    lines = [
+        f"- `{item.replace('`', chr(39)).replace(chr(10), ' ')}`"
+        for item in items[:ISSUE_LIST_LIMIT]
+    ]
+    if count > ISSUE_LIST_LIMIT:
+        lines.append(f"- ... (+{count - ISSUE_LIST_LIMIT})")
+    return "\n".join(lines)

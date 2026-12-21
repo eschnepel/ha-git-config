@@ -7,8 +7,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -26,6 +28,8 @@ from custom_components.git_config.const import (
     DOMAIN,
     ISSUE_AUTH_FAILED,
     ISSUE_CONFIG_INVALID,
+    ISSUE_PENDING_CHANGES,
+    ISSUE_PENDING_COMMITS,
     ISSUE_PULL_REFUSED,
     ISSUE_RESTART_REQUIRED,
 )
@@ -238,8 +242,118 @@ async def test_auth_failure_raises_fixable_issue(
 
 
 async def test_service_without_entry_fails(hass: HomeAssistant) -> None:
-    from homeassistant.setup import async_setup_component
-
     assert await async_setup_component(hass, DOMAIN, {})
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(DOMAIN, "fetch", {}, blocking=True)
+
+
+async def repair_manager(hass: HomeAssistant):
+    assert await async_setup_component(hass, "repairs", {})
+    return hass.data["repairs"]["flow_manager"]
+
+
+async def test_pending_changes_repair_lists_files_and_commits(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    (config_dir / "one.yaml").write_text("one\n")
+    (config_dir / "two.yaml").write_text("two\n")
+    await entry.runtime_data.async_refresh()
+
+    pending = issue(hass, ISSUE_PENDING_CHANGES)
+    assert pending and pending.is_fixable
+    manager = await repair_manager(hass)
+    form = await manager.async_init(DOMAIN, context={"issue_id": ISSUE_PENDING_CHANGES})
+    assert form["type"] is FlowResultType.FORM
+    assert "one.yaml" in form["description_placeholders"]["items"]
+    assert "two.yaml" in form["description_placeholders"]["items"]
+    assert "one.yaml" not in remote_files(remote)
+
+    result = await manager.async_configure(form["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert {"one.yaml", "two.yaml"} <= remote_files(remote)
+    assert issue(hass, ISSUE_PENDING_CHANGES) is None
+
+
+async def test_pending_commits_repair_lists_and_pulls(
+    hass: HomeAssistant, tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    other_commit(other_clone(tmp_path, remote), {"new.txt": "new\n"}, "remote change")
+    await entry.runtime_data.async_fetch()
+
+    pending = issue(hass, ISSUE_PENDING_COMMITS)
+    assert pending and pending.is_fixable
+    manager = await repair_manager(hass)
+    form = await manager.async_init(DOMAIN, context={"issue_id": ISSUE_PENDING_COMMITS})
+    assert "remote change" in form["description_placeholders"]["items"]
+    assert not (config_dir / "new.txt").exists()
+    with patch(CHECK, new=AsyncMock(return_value=VALID)):
+        result = await manager.async_configure(form["flow_id"], {})
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert (config_dir / "new.txt").read_text() == "new\n"
+    assert issue(hass, ISSUE_PENDING_COMMITS) is None
+
+
+async def test_repairs_keep_issues_on_conflicting_local_and_remote_changes(
+    hass: HomeAssistant, tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    other_commit(other_clone(tmp_path, remote), {"remote.txt": "remote\n"})
+    (config_dir / "local.txt").write_text("local\n")
+    await entry.runtime_data.async_fetch()
+    manager = await repair_manager(hass)
+
+    for issue_id in (ISSUE_PENDING_CHANGES, ISSUE_PENDING_COMMITS):
+        form = await manager.async_init(DOMAIN, context={"issue_id": issue_id})
+        result = await manager.async_configure(form["flow_id"], {})
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"base": "action_failed"}
+        assert result["description_placeholders"]["error"]
+        assert issue(hass, issue_id)
+
+    assert (config_dir / "local.txt").read_text() == "local\n"
+    assert not (config_dir / "remote.txt").exists()
+    assert "local.txt" not in remote_files(remote)
+
+
+async def test_pending_issues_update_and_clear_on_refresh(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    path = config_dir / "temporary.txt"
+    path.write_text("test\n")
+    await entry.runtime_data.async_refresh()
+    pending = issue(hass, ISSUE_PENDING_CHANGES)
+    assert pending and pending.translation_placeholders
+    assert "temporary.txt" in pending.translation_placeholders["items"]
+
+    second = config_dir / "second.txt"
+    second.write_text("test\n")
+    await entry.runtime_data.async_refresh()
+    pending = issue(hass, ISSUE_PENDING_CHANGES)
+    assert pending and pending.translation_placeholders
+    assert pending.translation_placeholders["count"] == "2"
+    assert "second.txt" in pending.translation_placeholders["items"]
+
+    path.unlink()
+    second.unlink()
+    await entry.runtime_data.async_refresh()
+    assert issue(hass, ISSUE_PENDING_CHANGES) is None
+
+
+async def test_pending_changes_repair_limits_display(
+    hass: HomeAssistant, config_dir: Path, remote: Path
+) -> None:
+    entry = await setup_entry(hass, config_dir, remote)
+    for index in range(21):
+        (config_dir / f"change-{index:02}.txt").write_text("test\n")
+    await entry.runtime_data.async_refresh()
+
+    pending = issue(hass, ISSUE_PENDING_CHANGES)
+    assert pending and pending.translation_placeholders
+    assert pending.translation_placeholders["count"] == "21"
+    assert "change-19.txt" in pending.translation_placeholders["items"]
+    assert "change-20.txt" not in pending.translation_placeholders["items"]
+    assert "(+1)" in pending.translation_placeholders["items"]

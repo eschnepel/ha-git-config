@@ -50,6 +50,9 @@ ISSUE_PULL_REFUSED = "pull_refused"
 ISSUE_SECRETS_IN_HISTORY = "secrets_in_history"
 ISSUE_AUTH_FAILED = "auth_failed"
 ISSUE_HOST_KEY_MISMATCH = "host_key_mismatch"
+ISSUE_PENDING_CHANGES = "pending_changes"
+ISSUE_PENDING_COMMITS = "pending_commits"
+ISSUE_LIST_LIMIT = 20
 
 SERVICE_COMMIT_PUSH = "commit_push"
 SERVICE_FETCH = "fetch"

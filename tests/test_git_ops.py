@@ -59,6 +59,22 @@ def test_adopt_populated_remote_keeps_local_files(
     assert status.ahead == status.behind == 0
 
 
+def test_status_counts_incoming_commits_beyond_display_limit(
+    tmp_path: Path, config_dir: Path, remote: Path
+) -> None:
+    repo = make_repo(config_dir, remote)
+    repo.adopt()
+    other = other_clone(tmp_path, remote)
+    for index in range(21):
+        other_commit(other, {"remote.txt": str(index)}, f"change {index}")
+
+    status = repo.fetch()
+    assert status.behind == 21
+    assert len(status.incoming_commits) == 20
+    assert status.incoming_commits[0].endswith("change 20")
+    assert status.incoming_commits[-1].endswith("change 1")
+
+
 def test_adopt_rejects_remote_mismatch(
     config_dir: Path, remote: Path, tmp_path: Path
 ) -> None:
