@@ -6,6 +6,8 @@ from pathlib import Path
 
 from dulwich import porcelain
 from dulwich.object_store import iter_tree_contents
+from dulwich.objects import Commit
+from dulwich.refs import Ref
 from dulwich.repo import Repo
 
 from custom_components.git_config.git_ops import GitRepo
@@ -45,10 +47,11 @@ def other_commit(
 
 def remote_files(remote: Path) -> set[str]:
     with Repo(str(remote)) as repo:
-        head = repo.refs[f"refs/heads/{BRANCH}".encode()]
+        head = repo.refs[Ref(f"refs/heads/{BRANCH}".encode())]
+        commit = repo[head]
+        assert isinstance(commit, Commit)
         return {
-            e.path.decode()
-            for e in iter_tree_contents(repo.object_store, repo[head].tree)
+            e.path.decode() for e in iter_tree_contents(repo.object_store, commit.tree)
         }
 
 

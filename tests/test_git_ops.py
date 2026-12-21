@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from dulwich import porcelain
+from dulwich.objects import Blob, Commit
 from dulwich.repo import Repo
 import pytest
 
@@ -73,6 +74,29 @@ def test_status_counts_incoming_commits_beyond_display_limit(
     assert len(status.incoming_commits) == 20
     assert status.incoming_commits[0].endswith("change 20")
     assert status.incoming_commits[-1].endswith("change 1")
+
+
+def test_invalid_git_object_types_are_reported(config_dir: Path, remote: Path) -> None:
+    directory = config_dir / "directory.yaml"
+    directory.mkdir()
+    (directory / "file").write_text("content")
+    make_repo(config_dir, remote).adopt()
+
+    with Repo(str(config_dir)) as repo:
+        commit = repo[repo.head()]
+        assert isinstance(commit, Commit)
+        blob = Blob.from_string(b"not a commit")
+        repo.object_store.add_object(blob)
+
+        with pytest.raises(errors.GitConfigError) as err:
+            GitRepo._commit_tree(repo, blob.id)
+        assert err.value.code == errors.OPERATION_FAILED
+        assert "not a commit" in err.value.detail
+
+        with pytest.raises(errors.GitConfigError) as err:
+            GitRepo._blob_text(repo, commit.tree, "directory.yaml")
+        assert err.value.code == errors.OPERATION_FAILED
+        assert "not a blob" in err.value.detail
 
 
 def test_adopt_rejects_remote_mismatch(

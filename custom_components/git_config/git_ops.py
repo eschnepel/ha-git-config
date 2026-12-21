@@ -10,13 +10,13 @@ import io
 import logging
 import os
 from pathlib import Path
-from typing import Any
 
 from dulwich import porcelain
 from dulwich.diff_tree import tree_changes
 from dulwich.errors import GitProtocolError, HangupException
 from dulwich.graph import find_merge_base
-from dulwich.objects import ObjectID
+from dulwich.objects import Blob, Commit, ObjectID
+from dulwich.refs import HEADREF, Ref
 from dulwich.repo import Repo
 import paramiko
 
@@ -142,11 +142,11 @@ class GitRepo:
         self._branch = branch
         self._author = f"{author_name} <{author_email}>".encode()
         self._vendor = PinnedSSHVendor(private_key) if private_key else None
-        self._local_ref = f"refs/heads/{branch}".encode()
-        self._remote_ref = f"refs/remotes/origin/{branch}".encode()
-        self._history_cache: tuple[tuple[bytes | None, bytes | None], bool] | None = (
-            None
-        )
+        self._local_ref = Ref(f"refs/heads/{branch}".encode())
+        self._remote_ref = Ref(f"refs/remotes/origin/{branch}".encode())
+        self._history_cache: (
+            tuple[tuple[ObjectID | None, ObjectID | None], bool] | None
+        ) = None
 
     # -- helpers -----------------------------------------------------------
 
@@ -169,7 +169,7 @@ class GitRepo:
                 raise _map_error(err) from err
 
     @staticmethod
-    def _ref(repo: Repo, name: bytes) -> bytes | None:
+    def _ref(repo: Repo, name: Ref) -> ObjectID | None:
         try:
             return repo.refs[name]
         except KeyError:
@@ -178,7 +178,9 @@ class GitRepo:
     def _is_repo(self) -> bool:
         return (self.path / ".git").exists()
 
-    def _count(self, repo: Repo, include: bytes | None, exclude: bytes | None) -> int:
+    def _count(
+        self, repo: Repo, include: ObjectID | None, exclude: ObjectID | None
+    ) -> int:
         if include is None:
             return 0
         walker = repo.get_walker(
@@ -195,7 +197,7 @@ class GitRepo:
         paths.update(os.fsdecode(p) for p in status.untracked)
         return paths
 
-    def _history_has_protected(self, repo: Repo, *shas: bytes | None) -> bool:
+    def _history_has_protected(self, repo: Repo, *shas: ObjectID | None) -> bool:
         include = [s for s in shas if s]
         if not include:
             return False
@@ -210,7 +212,7 @@ class GitRepo:
         return found
 
     def _check_branch(self, repo: Repo) -> None:
-        head = repo.refs.read_ref(b"HEAD")
+        head = repo.refs.read_ref(HEADREF)
         if head is None or not head.startswith(b"ref: "):
             raise GitConfigError(BRANCH_MISMATCH, "detached HEAD")
         current = head[5:].strip()
@@ -306,9 +308,16 @@ class GitRepo:
             shown.append(f"... and {len(lines) - len(shown)} more")
         return f"HA config update {stamp}\n\n" + "\n".join(shown)
 
-    def _require_related(self, repo: Repo, local: bytes, remote: bytes) -> None:
+    def _require_related(self, repo: Repo, local: ObjectID, remote: ObjectID) -> None:
         if not find_merge_base(repo, [local, remote]):
             raise GitConfigError(UNRELATED_HISTORY)
+
+    @staticmethod
+    def _commit_tree(repo: Repo, sha: ObjectID) -> ObjectID:
+        commit = repo[sha]
+        if not isinstance(commit, Commit):
+            raise GitConfigError(OPERATION_FAILED, f"{sha.decode()} is not a commit")
+        return commit.tree
 
     # -- public operations --------------------------------------------------
 
@@ -370,8 +379,8 @@ class GitRepo:
             behind = 0
             if remote:
                 for entry in repo.get_walker(
-                    include=[ObjectID(remote)],
-                    exclude=[ObjectID(local)] if local else None,
+                    include=[remote],
+                    exclude=[local] if local else None,
                 ):
                     behind += 1
                     if len(incoming_commits) < ISSUE_LIST_LIMIT:
@@ -439,8 +448,8 @@ class GitRepo:
                         raise GitConfigError(DIVERGED)
                     return PullResult()
 
-            old_tree = repo[local].tree if local else None
-            new_tree = repo[remote].tree
+            old_tree = self._commit_tree(repo, local) if local else None
+            new_tree = self._commit_tree(repo, remote)
             changes = [
                 (c.old.path if c.old else None, c.new.path if c.new else None)
                 for c in tree_changes(repo.object_store, old_tree, new_tree)
@@ -470,7 +479,7 @@ class GitRepo:
             return PullResult(changed=changed, updated=True)
 
     @staticmethod
-    def _blob_text(repo: Repo, tree: bytes | None, path: str) -> str | None:
+    def _blob_text(repo: Repo, tree: ObjectID | None, path: str) -> str | None:
         if tree is None or not path.endswith(_YAML_SUFFIXES):
             return None
         from dulwich.object_store import tree_lookup_path  # noqa: PLC0415
@@ -479,7 +488,10 @@ class GitRepo:
             _, sha = tree_lookup_path(repo.__getitem__, tree, path.encode())
         except KeyError:
             return None
-        data: Any = repo[sha].data
+        blob = repo[sha]
+        if not isinstance(blob, Blob):
+            raise GitConfigError(OPERATION_FAILED, f"{path} is not a blob")
+        data = blob.data
         if len(data) > _MAX_TEXT_BYTES:
             return None
         return data.decode("utf-8", errors="replace")

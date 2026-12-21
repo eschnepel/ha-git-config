@@ -82,7 +82,8 @@ class PinnedSSHVendor(SSHVendor):
     def __init__(self, private_key: str) -> None:
         self._pkey = paramiko.Ed25519Key.from_private_key(io.StringIO(private_key))
 
-    def run_command(
+    # Dulwich annotates this duck-typed transport as the concrete subprocess wrapper.
+    def run_command(  # type: ignore[override]
         self,
         host: str,
         command: bytes,

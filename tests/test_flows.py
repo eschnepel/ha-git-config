@@ -281,7 +281,9 @@ async def test_regenerate_key_repair_flow(
     flow.flow_id = "key"
 
     form = await flow.async_step_init()
-    assert form["description_placeholders"]["public_key"].startswith("ssh-ed25519 ")
+    placeholders = form["description_placeholders"]
+    assert placeholders is not None
+    assert placeholders["public_key"].startswith("ssh-ed25519 ")
     done = await flow.async_step_init({})
     await hass.async_block_till_done(wait_background_tasks=True)
 

@@ -85,7 +85,9 @@ async def press(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> None:
 
 
 def sensor(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> str:
-    return hass.states.get(entity_id(hass, entry, "sensor", key)).state
+    state = hass.states.get(entity_id(hass, entry, "sensor", key))
+    assert state is not None
+    return state.state
 
 
 def issue(hass: HomeAssistant, issue_id: str) -> ir.IssueEntry | None:
